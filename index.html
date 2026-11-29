@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06070d">
+<title>Notas de Venta — Mi Tiendita Expres</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <img src="icons/cart.png" alt="logo">
+  <div class="topbar-title">Notas de Venta</div>
+</div>
+
+<!-- ============ PANTALLA: VITRINA (catálogo con fotos) ============ -->
+<!-- Se le pasa el celular al cliente: desliza con el dedo, ve la foto y el
+     precio, y marca cuántas piezas quiere. La última diapositiva es el cierre
+     de la venta (misma nota y mismo botón de imprimir que la pantalla Nota). -->
+<section class="screen" id="screen-vitrina">
+  <div class="vitrina-carrusel" id="vitrina-carrusel">
+    <!-- Las diapositivas de producto se insertan aquí, antes del cierre -->
+    <article class="vitrina-slide vitrina-cierre" id="vitrina-cierre">
+      <h2>🧾 Cerrar la venta</h2>
+
+      <div class="card">
+        <h3>Cliente / tiendita</h3>
+        <div data-cliente-box></div>
+      </div>
+
+      <div class="card">
+        <h3>Lo que se lleva</h3>
+        <div class="form-hint">Puedes cambiar cantidades o quitar algo antes de imprimir. Las existencias se descuentan hasta que imprimes.</div>
+        <div data-carrito-list></div>
+        <div class="total-line"><span>TOTAL</span><span data-carrito-total>$0.00</span></div>
+        <button class="btn btn-primary" data-btn-generar style="margin-top:12px" disabled>🖨️ Generar e Imprimir</button>
+        <div class="print-status" data-print-status></div>
+        <div class="post-print-actions hidden" data-post-print>
+          <button class="btn btn-secondary btn-sm" data-btn-reimprimir>🔁 Reimprimir</button>
+          <button class="btn btn-secondary btn-sm" data-btn-compartir>📤 Compartir texto</button>
+          <button class="btn btn-accent btn-sm" data-btn-nueva-nota>✅ Nueva venta</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="vitrina-barra">
+    <button class="vitrina-flecha vitrina-ir-inicio" id="vitrina-inicio"
+            aria-label="Volver al primer producto" title="Empezar de nuevo">⏮</button>
+    <button class="vitrina-flecha" id="vitrina-antes" aria-label="Anterior">‹</button>
+    <div class="vitrina-pos">
+      <div id="vitrina-pos-texto">—</div>
+      <div class="vitrina-total-mini" id="vitrina-total-mini"></div>
+    </div>
+    <button class="vitrina-flecha" id="vitrina-despues" aria-label="Siguiente">›</button>
+    <button class="vitrina-flecha vitrina-ir-cierre" id="vitrina-cerrar"
+            aria-label="Ya con eso: ir a cerrar la venta" title="Ya con eso">🧾</button>
+  </div>
+</section>
+
+<!-- ============ PANTALLA: NUEVA NOTA ============ -->
+<section class="screen active" id="screen-nota">
+  <div id="bt-warning" class="warning-banner hidden">
+    ⚠️ Este navegador no soporta Bluetooth directo. Abre esta app con <b>Chrome en Android</b> para poder imprimir.
+  </div>
+
+  <div class="card">
+    <h3>Cliente / tiendita</h3>
+    <div data-cliente-box></div>
+  </div>
+
+  <div class="card">
+    <h3>Productos</h3>
+    <input type="text" id="producto-buscar" placeholder="🔍 Buscar producto…" class="search-row">
+    <div class="picker-grid" id="catalogo-picker"></div>
+  </div>
+
+  <div class="card">
+    <h3>Ticket actual</h3>
+    <div data-carrito-list></div>
+    <div class="total-line"><span>TOTAL</span><span data-carrito-total>$0.00</span></div>
+    <button class="btn btn-primary" data-btn-generar style="margin-top:12px" disabled>🖨️ Generar e Imprimir</button>
+    <div class="print-status" data-print-status></div>
+    <div class="post-print-actions hidden" data-post-print>
+      <button class="btn btn-secondary btn-sm" data-btn-reimprimir>🔁 Reimprimir</button>
+      <button class="btn btn-secondary btn-sm" data-btn-compartir>📤 Compartir texto</button>
+      <button class="btn btn-accent btn-sm" data-btn-nueva-nota>✅ Nueva nota</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PANTALLA: CLIENTES ============ -->
+<section class="screen" id="screen-clientes">
+  <h2>Tienditas / Clientes</h2>
+  <input type="text" id="clientes-buscar" placeholder="🔍 Buscar tiendita…" class="search-row">
+  <button class="btn btn-primary" id="btn-nuevo-cliente" style="margin-bottom:12px">➕ Nueva tiendita</button>
+  <div id="clientes-list"></div>
+</section>
+
+<!-- ============ PANTALLA: HISTORIAL ============ -->
+<section class="screen" id="screen-historial">
+  <h2>Historial de notas</h2>
+  <input type="text" id="historial-buscar" placeholder="🔍 Buscar por cliente o folio…" class="search-row">
+  <div id="historial-list"></div>
+</section>
+
+<!-- ============ PANTALLA: ROTACIÓN ============ -->
+<section class="screen" id="screen-rotacion">
+  <h2>Rotación de productos</h2>
+  <div class="tabs">
+    <button class="tab activo" data-tab="mueve">📊 Qué se mueve</button>
+    <button class="tab" data-tab="resurtir">🛒 Qué resurtir</button>
+  </div>
+  <label class="form-label">Periodo a analizar</label>
+  <select id="rotacion-periodo" class="select-campo">
+    <option value="30">Últimos 30 días</option>
+    <option value="60">Últimos 60 días</option>
+    <option value="90">Últimos 90 días</option>
+    <option value="0">Todo el historial</option>
+  </select>
+  <div id="rotacion-contenido"></div>
+  <div id="resurtir-contenido" class="hidden"></div>
+</section>
+
+<!-- ============ PANTALLA: AJUSTES ============ -->
+<section class="screen" id="screen-ajustes">
+  <h2>Ajustes</h2>
+
+  <!-- Ajustes es una lista de renglones. Cada uno se abre al tocarlo y la
+       explicación va escondida detrás del botón (i), para que la pantalla se
+       vea corta y solo salga texto cuando se pide. -->
+
+  <!-- Instalar la app. Se muestra solo si aún NO está instalada. -->
+  <div class="card hidden" id="card-instalar">
+    <h3>📲 Instalar la app en este celular</h3>
+    <div class="form-hint" id="instalar-texto">
+      Vive en tu celular y funciona <b>sin internet</b>.
+    </div>
+    <div style="margin-top:8px">
+      <button class="btn btn-accent btn-block" id="btn-instalar">📲 Instalar aplicación</button>
+    </div>
+  </div>
+
+  <div class="aj-lista">
+
+    <!-- Lo primero que se toca cada mañana antes de salir a la ruta -->
+    <div class="aj">
+      <div class="aj-head" id="btn-toggle-existencias" data-panel="existencias-panel" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">📦 Existencias de hoy</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret" id="existencias-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        Cuántas piezas llevas hoy. En la Vitrina solo se exhibe lo que tenga al menos
+        una pieza. Los de consignación siempre salen y no llevan cuenta. El botón 📷
+        le pone tu propia foto a un producto.
+      </div>
+      <div id="existencias-panel" class="aj-body hidden">
+        <div class="stock-masivo">
+          <input type="number" id="stock-todos" min="0" step="1" placeholder="5">
+          <button class="btn btn-secondary btn-sm" id="btn-stock-todos">Poner esa cantidad a todos</button>
+        </div>
+        <input type="text" id="existencias-buscar" placeholder="🔍 Buscar producto…" class="search-row">
+        <div id="existencias-list"></div>
+      </div>
+    </div>
+
+    <div class="aj">
+      <div class="aj-head" data-panel="panel-impresora" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">🖨️ Impresora</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        Conecta tu MP210 por Bluetooth para imprimir las notas. Se conecta una vez y
+        se queda. Solo funciona con Chrome en Android.
+      </div>
+      <div id="panel-impresora" class="aj-body hidden">
+        <div class="form-hint" id="printer-name">Sin conectar</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn btn-accent btn-sm" id="btn-conectar-impresora">🔗 Conectar</button>
+          <button class="btn btn-secondary btn-sm" id="btn-prueba-impresion">🧪 Prueba</button>
+          <button class="btn btn-ghost btn-sm" id="btn-desconectar-impresora">Desconectar</button>
+        </div>
+        <div class="print-status" id="printer-status"></div>
+      </div>
+    </div>
+
+    <div class="aj">
+      <div class="aj-head" data-panel="panel-reporte" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">📄 Reporte de ventas</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        Venta por venta, con lo que llevaba cada una, tu costo, el precio al cliente y
+        tu utilidad. Se abre en otra pestaña para imprimirlo o descargarlo en PDF.
+      </div>
+      <div id="panel-reporte" class="aj-body hidden">
+        <select id="reporte-periodo" class="select-campo">
+          <option value="todo">Todas las ventas</option>
+          <option value="semana">Esta semana (lunes a domingo)</option>
+          <option value="mes">Este mes</option>
+          <option value="dia">Día específico…</option>
+          <option value="rango">Rango de fechas (desde – hasta)…</option>
+        </select>
+        <input type="date" id="reporte-fecha" class="select-campo hidden" style="margin-top:8px">
+        <div id="reporte-rango" class="hidden" style="margin-top:8px">
+          <label class="form-label">Desde</label>
+          <input type="date" id="reporte-desde" class="select-campo">
+          <label class="form-label">Hasta</label>
+          <input type="date" id="reporte-hasta" class="select-campo">
+        </div>
+        <button class="btn btn-accent btn-block" id="btn-reporte-pdf">📄 Generar reporte</button>
+      </div>
+    </div>
+
+    <div class="aj">
+      <div class="aj-head" id="btn-toggle-catalogo" data-panel="catalogo-panel" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">🏷️ Catálogo de productos</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret" id="catalogo-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        Agrega, edita o borra productos. <b>Costo mío</b> es lo que tú pagas.
+        <b>Precio cliente</b> es lo que te paga la tiendita, y es el que cobra la app.
+        <b>Precio usuario</b> es a como la tiendita lo revende, solo informativo.
+      </div>
+      <div id="catalogo-panel" class="aj-body hidden">
+        <div id="productos-admin-list"></div>
+        <datalist id="proveedores-lista"></datalist>
+        <form id="form-nuevo-producto" class="prod-nuevo-form">
+          <input type="text" id="np-nombre" placeholder="Producto nuevo">
+          <input type="text" id="np-proveedor" list="proveedores-lista" placeholder="Proveedor">
+          <div class="prod-nuevo-precios">
+            <label>Costo mío<input type="number" id="np-costo" placeholder="—" min="0" step="0.01"></label>
+            <label>Precio cliente<input type="number" id="np-precio" placeholder="—" min="0" step="0.01"></label>
+            <label>Precio usuario<input type="number" id="np-usuario" placeholder="—" min="0" step="0.01"></label>
+            <label>Piezas que llevas<input type="number" id="np-piezas" placeholder="0" min="0" step="1"></label>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="submit">➕ Agregar producto</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="aj">
+      <div class="aj-head" data-panel="panel-nube" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">☁️ Nube</span>
+        <span class="aj-estado" id="estado-nube">…</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        Tu catálogo y tus existencias viven en tu propio GitHub, y se sincronizan solos
+        con el Cotizador de la compu en cuanto hay señal. Sin internet la app trabaja
+        igual. La llave se pone una sola vez por aparato y sirve para SUBIR cambios;
+        para bajarlos no hace falta. Tus costos viajan cerrados con tu contraseña de
+        costos: sin ella se quedan solo en este aparato.
+      </div>
+      <div id="panel-nube" class="aj-body hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-accent btn-sm" id="btn-sincronizar">☁️ Sincronizar ahora</button>
+          <button class="btn btn-secondary btn-sm" id="btn-llave-nube">🔑 Poner la llave</button>
+          <button class="btn btn-secondary btn-sm" id="btn-clave-costos">🔒 Contraseña de costos</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="aj">
+      <div class="aj-head" data-panel="panel-offline" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">📴 Usar sin internet</span>
+        <span class="aj-estado" id="estado-offline">…</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        La app se guarda entera en tu celular, fotos incluidas, para trabajar sin señal.
+        Se guarda sola la primera vez; el botón es por si algo faltó.
+      </div>
+      <div id="panel-offline" class="aj-body hidden">
+        <button class="btn btn-accent btn-block" id="btn-guardar-offline">⬇️ Guardar todo</button>
+      </div>
+    </div>
+
+    <a class="aj aj-link" href="https://arthur-arias-martinez.github.io/cotizador/" target="_blank" rel="noopener">
+      <span class="aj-tit">🧮 Abrir el Cotizador</span>
+      <span class="aj-caret">↗</span>
+    </a>
+
+    <div class="aj">
+      <div class="aj-head" data-panel="panel-negocio" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">🏪 Datos del ticket</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        El nombre, el WhatsApp y el slogan que salen impresos arriba de cada nota.
+      </div>
+      <div id="panel-negocio" class="aj-body hidden">
+        <form id="form-negocio">
+          <label class="form-label">Nombre del negocio</label>
+          <input type="text" id="aj-nombre">
+          <label class="form-label">WhatsApp</label>
+          <input type="text" id="aj-whatsapp">
+          <label class="form-label">Slogan</label>
+          <input type="text" id="aj-slogan">
+          <button class="btn btn-secondary btn-block" type="submit">Guardar</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="aj">
+      <div class="aj-head" data-panel="panel-respaldo" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">💾 Respaldo</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        Tus tienditas y tus notas viven solo en este celular. El respaldo baja un archivo
+        con todo; guárdalo seguido. Importar mete de vuelta un respaldo, sin borrar lo que
+        ya tengas.
+      </div>
+      <div id="panel-respaldo" class="aj-body hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" id="btn-exportar">⬇️ Exportar</button>
+          <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+            ⬆️ Importar
+            <input type="file" id="input-importar" accept="application/json" style="display:none">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="aj aj-switch">
+      <span class="aj-tit">🔒 Bloqueo con PIN</span>
+      <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+      <label class="switch">
+        <input type="checkbox" id="pin-toggle">
+        <span class="slider"></span>
+      </label>
+      <div class="aj-info hidden">Pide un PIN cada vez que abres la app.</div>
+    </div>
+
+    <div class="aj">
+      <div class="aj-head" data-panel="panel-version" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">ℹ️ Versión</span>
+        <span class="aj-estado" id="app-version">—</span>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div id="panel-version" class="aj-body hidden">
+        <button class="btn btn-ghost btn-sm" id="btn-buscar-actualizacion">🔄 Buscar actualización</button>
+      </div>
+    </div>
+
+    <!-- Cosas que Arthur no usa en la ruta. No se borraron: se guardaron aquí
+         para que la pantalla no las traiga estorbando. -->
+    <div class="aj aj-guardadas">
+      <div class="aj-head" data-panel="panel-guardadas" role="button" tabindex="0" aria-expanded="false">
+        <span class="aj-tit">🧰 Herramientas guardadas</span>
+        <button type="button" class="aj-i" aria-label="Qué es esto">i</button>
+        <span class="aj-caret">▼</span>
+      </div>
+      <div class="aj-info hidden">
+        Cosas que no ocupas a diario. Aquí siguen por si algún día las necesitas.
+      </div>
+      <div id="panel-guardadas" class="aj-body hidden">
+
+        <div class="aj-sub">
+          <div class="aj-sub-tit">🔧 Revisar y recuperar mis datos</div>
+          <div class="form-hint">Si ves la app vacía, revisa la memoria del celular a ver si tus tienditas y notas siguen ahí. Nunca borra nada.</div>
+          <div class="estado-offline" id="rescate-info">Sin revisar</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-secondary btn-sm" id="btn-revisar-datos">🔍 Revisar</button>
+            <button class="btn btn-accent btn-sm hidden" id="btn-rescatar">✅ Recuperar</button>
+          </div>
+        </div>
+
+        <div class="aj-sub">
+          <div class="aj-sub-tit">📤 Pasar ventas a la Bitácora</div>
+          <div class="form-hint">Baja tus ventas por día y producto para cargarlas en la Bitácora de la compu.</div>
+          <button class="btn btn-secondary btn-sm" id="btn-exportar-bitacora" style="margin-top:8px">📤 Exportar</button>
+        </div>
+
+        <div class="aj-sub">
+          <div class="aj-sub-tit">📇 Clientes en Excel</div>
+          <div class="form-hint">Baja tus tienditas con nombre, WhatsApp y dirección en un archivo CSV.</div>
+          <button class="btn btn-secondary btn-sm" id="btn-exportar-clientes" style="margin-top:8px">📇 Exportar CSV</button>
+        </div>
+
+        <div class="aj-sub">
+          <div class="aj-sub-tit">📥 Traer precios del Cotizador por archivo</div>
+          <div class="form-hint">Ya no hace falta: la nube lo hace sola. Quedó por si algún día no hay señal en ninguno de los dos aparatos.</div>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin-top:8px">
+            📥 Subir archivo
+            <input type="file" id="input-cotizador" accept="application/json" style="display:none">
+          </label>
+        </div>
+
+        <div class="aj-sub">
+          <div class="aj-sub-tit">🧮 Calculadora de paquetes</div>
+          <div class="form-hint">Para venta en línea: como el envío cuesta igual mandes 1 pieza o 5, te dice a cuánto vender cada paquete.</div>
+          <div class="calc-campos">
+            <label>Costo por pieza<input type="number" id="calc-costo" min="0" step="0.01" placeholder="118"></label>
+            <label>Costo de envío<input type="number" id="calc-envio" min="0" step="0.01" value="150"></label>
+            <label>Precio de 1 pza<input type="number" id="calc-precio" min="0" step="0.01" placeholder="299"></label>
+          </div>
+          <div id="calc-resultado"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="nav-bottom">
+  <button class="nav-btn" data-screen="vitrina"><span class="icon">🛍️</span>Vitrina</button>
+  <button class="nav-btn active" data-screen="nota"><span class="icon">🧾</span>Nota</button>
+  <button class="nav-btn" data-screen="clientes"><span class="icon">🏬</span>Tienditas</button>
+  <button class="nav-btn" data-screen="historial"><span class="icon">📜</span>Historial</button>
+  <button class="nav-btn" data-screen="rotacion"><span class="icon">📊</span>Rotación</button>
+  <button class="nav-btn" data-screen="ajustes"><span class="icon">⚙️</span>Ajustes</button>
+</div>
+
+<!-- ============ MODAL: CLIENTE ============ -->
+<div class="modal-overlay hidden" id="modal-cliente">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="mc-titulo">Nueva tiendita</h3>
+      <button class="modal-close" onclick="cerrarModalCliente()">✕</button>
+    </div>
+    <form id="form-cliente">
+      <input type="hidden" id="mc-id">
+      <label class="form-label">Nombre *</label>
+      <input type="text" id="mc-nombre" required>
+      <label class="form-label">Teléfono / WhatsApp</label>
+      <input type="tel" id="mc-telefono">
+      <label class="form-label">Dirección</label>
+      <input type="text" id="mc-direccion">
+      <label class="form-label">Notas</label>
+      <textarea id="mc-notas" rows="2"></textarea>
+      <button class="btn btn-primary" type="submit" style="margin-top:6px">Guardar tiendita</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: DETALLE DE TICKET ============ -->
+<div class="modal-overlay hidden" id="modal-ticket">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>Detalle</h3>
+      <button class="modal-close" onclick="cerrarModalTicket()">✕</button>
+    </div>
+    <div id="modal-ticket-detalle"></div>
+  </div>
+</div>
+
+<!-- ============ PIN LOCK ============ -->
+<div id="pin-lock" class="hidden">
+  <img src="icons/cart.png" alt="logo">
+  <h2>Notas de Venta</h2>
+  <form id="pin-form">
+    <input type="password" inputmode="numeric" pattern="[0-9]*" id="pin-input" placeholder="PIN">
+    <div class="pin-error" id="pin-error"></div>
+    <button class="btn btn-primary" type="submit" style="margin-top:8px">Entrar</button>
+  </form>
+</div>
+
+<div id="toast"></div>
+
+<script src="catalogo-default.js"></script>
+<script src="productos-imagenes.js"></script>
+<script src="nube.js"></script>
+<script src="printer.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

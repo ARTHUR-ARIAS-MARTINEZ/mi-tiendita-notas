@@ -1,0 +1,17 @@
+# Archivos temporales / de sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+
+# Los datos reales (clientes, ventas) NUNCA están en el código:
+# viven solo en el celular (localStorage). Aquí no hay nada privado.
+
+# Nunca subir llaves/tokens
+gh_token.txt
+*.token
+.gh_token
+
+# Nunca publicar datos: costos sueltos ni historiales de clientes
+datos-nube.json
+recuperacion.js
