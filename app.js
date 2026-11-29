@@ -8,7 +8,7 @@
 
 // Versión visible de la app (para confirmar que llegó la última actualización).
 // Súbela cada vez que se despliega un cambio, junto con CACHE en sw.js.
-const APP_VERSION = "v57 · 29 nov 2026 · Costos protegidos";
+const APP_VERSION = "v58 · 29 nov 2026 · Costos protegidos";
 
 const STORE_KEYS = {
   negocio: "mte_negocio",
@@ -3581,6 +3581,11 @@ async function initApp() {
         });
       });
     }).catch(() => {});
+
+    // Ya con la app en pantalla, que se terminen de guardar las fotos.
+    navigator.serviceWorker.ready.then((reg) => {
+      if (reg.active) reg.active.postMessage({ type: "COMPLETAR" });
+    });
   }
 }
 

@@ -11,7 +11,7 @@
 // guardan con addAll (todos o falla la instalación, y se queda la versión
 // anterior funcionando) y solo DESPUÉS se borra la versión vieja.
 const PREFIJO = "mte-notas-";
-const CACHE = PREFIJO + "v57";
+const CACHE = PREFIJO + "v58";
 
 // Sin estos la app no abre: si alguno no se puede guardar (mala señal al
 // instalar), la instalación falla a propósito y NO se rompe la versión previa.
@@ -162,12 +162,10 @@ async function guardarPorTandas(cache, rutas, deCuantosEnCuantos) {
 
 // LA INSTALACIÓN SOLO BAJA LO ESENCIAL, y por eso termina en segundos.
 //
-// Esto es lo importante y costó tres intentos hallarlo: mientras el service
-// worker está "instalando" NO controla la app, o sea que la app NO sirve sin
-// internet. Si aquí adentro se bajan también las fotos (3.5 MB), la
-// instalación se queda atorada minutos —medido: 20 archivos en 80 segundos y
-// seguía— y en todo ese rato, si se iba la señal, la app no abría.
-// Las fotos se bajan en "activate", que es después de tomar el control.
+// Mientras el service worker está "instalando" NO controla la app, y mientras
+// está "activando" la app se queda EN BLANCO esperándolo (medido el 29-nov:
+// más de un minuto bajando las fotos). Por eso las fotos y las fuentes no van en
+// ninguno de los dos pasos: la página las pide en cuanto abre ("COMPLETAR").
 self.addEventListener("install", (ev) => {
   ev.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -187,25 +185,23 @@ self.addEventListener("activate", (ev) => {
     await Promise.all(keys.filter((k) => k.startsWith(PREFIJO) && k !== CACHE)
       .map((k) => caches.delete(k)));
     await self.clients.claim();
-
-    // A PARTIR DE AQUÍ la app ya funciona sin internet. Ahora sí, las fotos y
-    // las fuentes. Van dentro de este waitUntil a propósito: el navegador se
-    // compromete a dejar corriendo la descarga aunque cierres la app, que es
-    // lo que garantiza que puedas trabajar sin señal en la ruta. Si alguna
-    // falla, se guarda sola la primera vez que se vea con internet.
-    const cache = await caches.open(CACHE);
-    await Promise.all(EXTRAS.map(async (ruta) => {
-      try {
-        const resp = await fetch(ruta, { cache: "reload" });
-        if (resp && resp.ok) await cache.put(ruta, resp);
-      } catch (e) { /* se intentará solo cuando se use */ }
-    }));
   })());
 });
 
 // Permite que la página le pida al service worker nuevo tomar control ya.
 self.addEventListener("message", (ev) => {
   if (ev.data && ev.data.type === "SKIP_WAITING") self.skipWaiting();
+
+  // Fotos y fuentes que falten. Va dentro de waitUntil para que la descarga siga
+  // aunque cierres la app, y así puedas trabajar sin señal en la ruta.
+  if (ev.data && ev.data.type === "COMPLETAR") {
+    ev.waitUntil((async () => {
+      const cache = await caches.open(CACHE);
+      const faltan = [];
+      for (const ruta of EXTRAS) if (!(await cache.match(ruta))) faltan.push(ruta);
+      await guardarPorTandas(cache, faltan, 6);
+    })());
+  }
 
   // El botón de Ajustes pide guardar TODO otra vez, por si la instalación quedó
   // a medias (se fue la señal). De 4 en 4 y se reporta cuántos quedaron.
