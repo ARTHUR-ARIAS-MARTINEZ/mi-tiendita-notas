@@ -8,7 +8,7 @@
 
 // Versión visible de la app (para confirmar que llegó la última actualización).
 // Súbela cada vez que se despliega un cambio, junto con CACHE en sw.js.
-const APP_VERSION = "v59 · 29 nov 2026 · Foto del cubo GAR107";
+const APP_VERSION = "v60 · 29 nov 2026 · Vitrina sin GAR063 y sin Nota";
 
 const STORE_KEYS = {
   negocio: "mte_negocio",
@@ -700,7 +700,6 @@ function showScreen(name) {
   if (name === "historial") renderHistorial();
   if (name === "rotacion") { acomodarPeriodoRotacion(); renderRotacion(); renderResurtido(); }
   if (name === "ajustes") renderAjustes();
-  if (name === "nota") renderNota();
   // Siempre se abre en el primer producto. Antes te dejaba donde te
   // quedaste, y si habias terminado en la pantalla de cobrar, al volver
   // aparecias ahi y parecia que no habia productos.
@@ -708,18 +707,10 @@ function showScreen(name) {
 }
 
 // ===================================================================
-// PANTALLA: Nueva Nota
+// La venta en curso (cliente, carrito, existencias y orden de productos)
 // ===================================================================
 
-function renderNota() {
-  renderClienteBox();
-  renderCatalogoPicker();
-  renderCarrito();
-}
-
-// El bloque de cliente vive en DOS lugares: en la pantalla Nota y en el cierre
-// de venta de la Vitrina. Se pintan todos con lo mismo para que nunca se
-// contradigan (la venta es una sola, se arme donde se arme).
+// El bloque de cliente del cierre de venta.
 function renderClienteBox() {
   const sel = State.clienteSeleccionado ? State.clientes.find(c => c.id === State.clienteSeleccionado) : null;
   document.querySelectorAll("[data-cliente-box]").forEach((box, i) => {
@@ -762,14 +753,21 @@ function quitarCliente() {
   renderClienteBox();
 }
 
-// Códigos de los productos que se destacan como "principales" arriba del
-// catálogo en la pantalla de Nota (los de mayor venta). El orden de esta lista
-// es el orden en que salen en la Vitrina. El cubo robusto no trae código de
+// Códigos de los productos principales: van a consignación y salen primero en
+// la Vitrina, en el orden de esta lista. El cubo robusto no trae código de
 // proveedor: se reconoce por las palabras de su nombre.
-const CODIGOS_PRODUCTOS_PRINCIPALES = ["CUBO ROBUSTO", "CAB237", "CAB238", "EZ-165", "GAR063"];
-function esProductoPrincipal(nombre) {
+const CODIGOS_PRODUCTOS_PRINCIPALES = ["CUBO ROBUSTO", "CAB237", "CAB238", "EZ-165"];
+
+// Ya no se exhiben en la Vitrina porque se cambiaron por otro. Siguen en el
+// catálogo y en las notas anteriores.
+const CODIGOS_FUERA_DE_VITRINA = ["GAR063"];
+
+function tieneAlgunCodigo(nombre, codigos) {
   const n = String(nombre || "").toUpperCase();
-  return CODIGOS_PRODUCTOS_PRINCIPALES.some(cod => n.includes(cod));
+  return codigos.some(cod => n.includes(cod));
+}
+function esProductoPrincipal(nombre) {
+  return tieneAlgunCodigo(nombre, CODIGOS_PRODUCTOS_PRINCIPALES);
 }
 
 // ===================================================================
@@ -866,6 +864,7 @@ function disponibleParaVender(p, color) {
 function diapositivasDeVitrina() {
   const salida = [];
   for (const p of catalogoOrdenado()) {
+    if (tieneAlgunCodigo(p.nombre, CODIGOS_FUERA_DE_VITRINA)) continue;
     const principal = esProductoPrincipal(p.nombre);
     const cols = coloresDe(p);
     if (!cols.length) {
@@ -893,42 +892,6 @@ function catalogoOrdenado() {
   principales.sort((a, b) => ordenPrincipal(a.nombre) - ordenPrincipal(b.nombre));
   resto.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es", { sensitivity: "base" }));
   return principales.concat(resto);
-}
-
-function renderCatalogoPicker(filter) {
-  const cont = document.getElementById("catalogo-picker");
-  const f = (filter || document.getElementById("producto-buscar")?.value || "").trim();
-  const productos = buscarEnLista(catalogoOrdenado(), f, p => p.nombre);
-  if (productos.length === 0) {
-    cont.innerHTML = `<div class="empty-hint">Sin productos que coincidan.</div>`;
-    return;
-  }
-  const principales = productos.filter(p => esProductoPrincipal(p.nombre));
-  const resto = productos.filter(p => !esProductoPrincipal(p.nombre));
-  // Un producto con varios colores sale como una tarjeta por color, para que
-  // al tocarlo ya quede claro cuál color se está vendiendo.
-  const tarjetaColor = (p, principal, color) => {
-    const quedan = disponibleParaVender(p, color);
-    const agotado = quedan < 1;
-    return `
-    <div class="prod-pick${principal ? " prod-pick-principal" : ""}${agotado ? " prod-pick-agotado" : ""}"
-         onclick="agregarAlCarrito('${p.id}','${escapeHtml(color)}')">
-      ${principal ? `<div class="prod-pick-badge">⭐ Principal</div>` : ""}
-      <div class="prod-pick-nombre">${escapeHtml(nombreConColor(p.nombre, color))}</div>
-      <div class="prod-pick-precio">${fmtMoney(p.precio)}</div>
-      ${(!principal && color) ? `<div class="prod-pick-quedan">${agotado ? "sin piezas" : quedan + " pz"}</div>` : ""}
-    </div>`;
-  };
-  const tarjeta = (p, principal) => {
-    const cols = coloresDe(p);
-    if (!cols.length) return tarjetaColor(p, principal, "");
-    return cols.map(c => tarjetaColor(p, principal, c)).join("");
-  };
-  cont.innerHTML =
-    (principales.length ? `<div class="picker-section-label">⭐ Principales</div>` : "") +
-    principales.map(p => tarjeta(p, true)).join("") +
-    (principales.length && resto.length ? `<div class="picker-section-label">Todos los productos</div>` : "") +
-    resto.map(p => tarjeta(p, false)).join("");
 }
 
 // Aviso cuando se quiere vender más de lo que traes en la ruta. Los 4
@@ -974,9 +937,8 @@ function quitarDelCarrito(prodId, color) {
   refrescarVenta();
 }
 
-// Un solo lugar para repintar todo lo que depende del carrito: la lista de la
-// nota (que aparece igual en Nota y en el cierre de la Vitrina) y los
-// contadores de las fotos de la Vitrina.
+// Un solo lugar para repintar todo lo que depende del carrito: la lista del
+// cierre de venta y los contadores de las fotos de la Vitrina.
 function refrescarVenta() {
   renderCarrito();
   actualizarContadoresVitrina();
@@ -987,7 +949,7 @@ function carritoTotal() {
 }
 
 function renderCarrito() {
-  const vacio = `<div class="empty-hint">Agrega productos de la lista de arriba.</div>`;
+  const vacio = `<div class="empty-hint">Marca con el botón + lo que se lleva.</div>`;
   const filas = State.cart.length === 0 ? vacio : State.cart.map(it => `
       <div class="carrito-row">
         <div class="carrito-row-info">
@@ -1004,8 +966,6 @@ function renderCarrito() {
       </div>
     `).join("");
 
-  // La lista, el total y el botón de imprimir están tanto en Nota como en el
-  // cierre de la Vitrina: se actualizan los dos a la vez.
   document.querySelectorAll("[data-carrito-list]").forEach(c => c.innerHTML = filas);
   const total = fmtMoney(carritoTotal());
   document.querySelectorAll("[data-carrito-total]").forEach(c => c.textContent = total);
@@ -1017,7 +977,6 @@ function limpiarNota() {
   State.cobrado = {};
   State.clienteSeleccionado = null;
   State.clienteNombreLibre = "";
-  renderNota();
   renderVitrina(true); // venta nueva: la Vitrina regresa al primer producto
   document.querySelectorAll("[data-print-status]").forEach(el => el.textContent = "");
   document.querySelectorAll("[data-post-print]").forEach(el => el.classList.add("hidden"));
@@ -1083,7 +1042,7 @@ function conciliarStockDeLaVenta() {
 }
 
 // statusElId es opcional: si no se manda, el aviso ("Conectando…", "Listo") se
-// escribe en todos los lugares que lo muestran (Nota y cierre de la Vitrina).
+// escribe en el cierre de venta de la Vitrina.
 async function imprimirTicket(ticket, statusElId) {
   const destinos = statusElId
     ? [document.getElementById(statusElId)].filter(Boolean)
@@ -1126,8 +1085,7 @@ function copiarTexto(texto) {
 // Una diapositiva por producto Y POR COLOR: foto grande, el nombre encima de
 // la foto, la ganancia de la tiendita como número protagonista y el contador.
 // Se avanza deslizando con el dedo. La ÚLTIMA diapositiva es el cierre de la
-// venta y usa exactamente la misma nota y el mismo botón de imprimir que la
-// pantalla Nota: es una sola venta, se arme donde se arme.
+// venta, donde se genera e imprime la nota.
 
 function vitrinaCarrusel() { return document.getElementById("vitrina-carrusel"); }
 
@@ -2146,7 +2104,6 @@ function importarCotizador(ev) {
     }
     persistCatalogo();
     renderAjustes();
-    renderNota();
     renderVitrina();
     toast("Precios actualizados desde el Cotizador.");
   };
@@ -3441,11 +3398,9 @@ async function initApp() {
   bloquearZoom();
   await checkPinLock();
   document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => showScreen(b.dataset.screen)));
-  document.getElementById("producto-buscar").addEventListener("input", () => renderCatalogoPicker());
   document.getElementById("clientes-buscar").addEventListener("input", renderClientes);
   document.getElementById("historial-buscar").addEventListener("input", renderHistorial);
-  // El bloque de cierre de venta existe dos veces (Nota y Vitrina): se conectan
-  // los botones de los dos de una sola pasada.
+  // Botones del cierre de venta.
   document.querySelectorAll("[data-btn-generar]").forEach(b => b.addEventListener("click", generarEImprimir));
   document.querySelectorAll("[data-btn-nueva-nota]").forEach(b => b.addEventListener("click", limpiarNota));
   document.querySelectorAll("[data-btn-reimprimir]").forEach(b => b.addEventListener("click", reimprimirUltimo));
@@ -3553,7 +3508,7 @@ async function initApp() {
   // Las fotos de lo que hoy se exhibe, primero que nada.
   adelantarFotosDeLaVitrina();
 
-  showScreen("nota");
+  showScreen("vitrina");
 
   if ("serviceWorker" in navigator) {
     // Cuando el service worker nuevo toma el control, recargar UNA vez para

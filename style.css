@@ -60,21 +60,10 @@ input:focus,textarea:focus{border-color:var(--border-accent)}
 
 .empty-hint{color:var(--muted);font-size:.82rem;text-align:center;padding:20px 8px}
 
-/* Nueva nota */
+/* Venta en curso (cierre de la Vitrina) */
 .cliente-chip{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.3);border:1px solid var(--border-accent);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .cliente-chip-nombre{font-weight:600}
 .cliente-chip-sub{font-size:.75rem;color:var(--muted)}
-
-.picker-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:260px;overflow-y:auto;margin-bottom:14px}
-.prod-pick{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:9px;cursor:pointer;position:relative}
-.prod-pick:active{border-color:var(--green)}
-.prod-pick-nombre{font-size:.75rem;line-height:1.25;margin-bottom:4px;min-height:28px}
-.prod-pick-precio{font-weight:700;color:var(--green);font-size:.85rem}
-
-.picker-section-label{grid-column:1 / -1;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:2px 0 -2px}
-.picker-section-label:first-child{margin-top:0}
-.prod-pick-principal{background:rgba(43,255,15,.08);border-color:var(--green)}
-.prod-pick-badge{position:absolute;top:-8px;right:6px;background:var(--green);color:#000;font-size:.58rem;font-weight:800;padding:1px 6px;border-radius:999px;line-height:1.5}
 
 .carrito-row{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
 .carrito-row-nombre{font-size:.82rem}
@@ -188,11 +177,6 @@ td{padding:8px;border-top:1px solid var(--border)}
    VITRINA — el catálogo con fotos que se le pasa al cliente
    =================================================================== */
 
-/* Con 6 pestañas hay que apretar un poco el texto para que quepan todas
-   en pantallas chicas sin que se encimen. */
-.nav-btn{font-size:.56rem;padding:8px 1px;letter-spacing:-.01em}
-.nav-btn .icon{font-size:1.2rem}
-
 /* Esta pantalla no lleva el padding lateral normal: el carrusel va de
    orilla a orilla para que la foto se vea lo más grande posible. */
 #screen-vitrina{padding:10px 0 calc(72px + env(safe-area-inset-bottom))}
@@ -292,8 +276,6 @@ td{padding:8px;border-top:1px solid var(--border)}
   font-weight:600;cursor:pointer;line-height:1.2}
 .color-btn.activo{background:rgba(43,255,15,.14);border-color:var(--green);color:var(--green)}
 .color-btn.sin{opacity:.35;text-decoration:line-through}
-.prod-pick-agotado{opacity:.45}
-.prod-pick-quedan{font-size:.6rem;color:var(--muted);margin-top:2px}
 .vitrina-stock{font-size:.72rem;color:var(--muted);text-align:center;margin:6px 0 4px}
 .vitrina-stock.agotado{color:var(--red)}
 
