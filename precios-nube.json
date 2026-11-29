@@ -1,6 +1,6 @@
 {
  "version": 2,
- "actualizado": "2026-09-06T11:08:43",
+ "actualizado": "2026-11-29T22:52:28.000Z",
  "productos": [
   {
    "nombre": "Cable Tipo C CAB237",
@@ -30,7 +30,7 @@
    "nombre": "Cargador de Carga Media 2 Amp GAR063",
    "precio": 35,
    "precioUsuario": 50,
-   "mod": 1788124975343
+   "mod": 0
   },
   {
    "nombre": "Reloj Inteligente T-500",
@@ -156,9 +156,9 @@
   },
   {
    "nombre": "Bocina BOC060",
-   "precio": 255.0,
-   "precioUsuario": 310.0,
-   "mod": 1788124975343,
+   "precio": 230,
+   "precioUsuario": 300,
+   "mod": 1795992748445,
    "colores": [
     "Negro",
     "Rojo"
@@ -166,9 +166,9 @@
   },
   {
    "nombre": "Bocina BOC062",
-   "precio": 210,
-   "precioUsuario": 275,
-   "mod": 1788124975343,
+   "precio": 160,
+   "precioUsuario": 210,
+   "mod": 1795992748445,
    "colores": [
     "Negro",
     "Rojo"
@@ -176,15 +176,15 @@
   },
   {
    "nombre": "Bocina BOC241",
-   "precio": 400,
-   "precioUsuario": 510,
-   "mod": 1788124975343
+   "precio": 325,
+   "precioUsuario": 420,
+   "mod": 1795992748445
   },
   {
    "nombre": "Bocina BOC242",
-   "precio": 300,
-   "precioUsuario": 390,
-   "mod": 1788124975343,
+   "precio": 240,
+   "precioUsuario": 310,
+   "mod": 1795992748445,
    "colores": [
     "Negro",
     "Rojo"
@@ -192,9 +192,9 @@
   },
   {
    "nombre": "Bocina BOC243",
-   "precio": 215,
-   "precioUsuario": 260,
-   "mod": 1788124975343,
+   "precio": 190,
+   "precioUsuario": 250,
+   "mod": 1795992748445,
    "colores": [
     "Negro",
     "Rojo"
@@ -202,9 +202,9 @@
   },
   {
    "nombre": "Bocina BOC244",
-   "precio": 260,
-   "precioUsuario": 340,
-   "mod": 1788124975343,
+   "precio": 195,
+   "precioUsuario": 255,
+   "mod": 1795992748445,
    "colores": [
     "Negro",
     "Rojo"
@@ -212,9 +212,9 @@
   },
   {
    "nombre": "Bocina BOC250",
-   "precio": 600,
-   "precioUsuario": 780,
-   "mod": 1788124975343
+   "precio": 470,
+   "precioUsuario": 610,
+   "mod": 1795992748445
   },
   {
    "nombre": "Audífonos Earpods (para iPhone)",
@@ -313,9 +313,9 @@
   },
   {
    "nombre": "Bocina Inalámbrica para Bicicleta (Min. 5 pz)",
-   "precio": 210,
-   "precioUsuario": 260,
-   "mod": 1788124975343,
+   "precio": 170,
+   "precioUsuario": 220,
+   "mod": 1795992748445,
    "colores": [
     "Negro",
     "Blanco",

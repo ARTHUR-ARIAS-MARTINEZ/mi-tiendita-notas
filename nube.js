@@ -99,7 +99,7 @@ function nubeLlave(nombre) {
   const n = String(nombre || "");
   const p = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const claves = ["hdmi", "tiraled", "earpods", "soporteuniversal", "gtide", "l22",
-                  "bicicleta", "reloj", "plug35"];
+                  "bicicleta", "reloj", "plug35", "robusto"];
   for (const k of claves) if (p.indexOf(k) !== -1) return k;
   const m = n.toUpperCase().match(/\b[A-Z]{2,}-?\d{2,}\b/g);
   const c = m ? m[m.length - 1] : null;
