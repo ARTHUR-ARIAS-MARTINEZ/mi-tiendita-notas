@@ -8,7 +8,7 @@
 
 // Versión visible de la app (para confirmar que llegó la última actualización).
 // Súbela cada vez que se despliega un cambio, junto con CACHE en sw.js.
-const APP_VERSION = "v60 · 29 nov 2026 · Vitrina sin GAR063 y sin Nota";
+const APP_VERSION = "v61 · 29 nov 2026 · Cubo Robusto de regreso";
 
 const STORE_KEYS = {
   negocio: "mte_negocio",
@@ -418,6 +418,20 @@ if (!State.negocio || typeof State.negocio !== "object" || Array.isArray(State.n
   localStorage.setItem(FLAG, "1");
 })();
 
+// El cubo robusto tiene que estar siempre (2026-11-29, v61): si en este
+// celular ya no aparece ningún producto con "robusto" en el nombre, se vuelve
+// a agregar. Si ya está, no se toca. Se ejecuta una sola vez.
+(function asegurarCuboRobusto() {
+  const FLAG = "mte_migr_cubo_robusto_2026_11";
+  if (localStorage.getItem(FLAG)) return;
+  if (Array.isArray(State.catalogo)
+      && !State.catalogo.some(p => codigoDeProducto(p.nombre) === "CUBO ROBUSTO")) {
+    State.catalogo.push({ id: uid(), nombre: "Cargador Cubo Robusto", precio: 50, precioUsuario: 65, colores: [] });
+    saveJSON(STORE_KEYS.catalogo, State.catalogo);
+  }
+  localStorage.setItem(FLAG, "1");
+})();
+
 // Migración: precio de etiqueta del GAR164 y dos productos que faltaban
 // (2026-08-20). NO toca precios que tú hayas cambiado a mano.
 (function sincronizarConCotizador() {
@@ -754,20 +768,22 @@ function quitarCliente() {
 }
 
 // Códigos de los productos principales: van a consignación y salen primero en
-// la Vitrina, en el orden de esta lista. El cubo robusto no trae código de
-// proveedor: se reconoce por las palabras de su nombre.
+// la Vitrina, en el orden de esta lista. "CUBO ROBUSTO" es el código que
+// codigoDeProducto le da al cubo robusto.
 const CODIGOS_PRODUCTOS_PRINCIPALES = ["CUBO ROBUSTO", "CAB237", "CAB238", "EZ-165"];
 
 // Ya no se exhiben en la Vitrina porque se cambiaron por otro. Siguen en el
 // catálogo y en las notas anteriores.
 const CODIGOS_FUERA_DE_VITRINA = ["GAR063"];
 
-function tieneAlgunCodigo(nombre, codigos) {
+// Lugar del producto entre los principales, o -1 si no es principal.
+function lugarDePrincipal(nombre) {
+  const codigo = codigoDeProducto(nombre);
   const n = String(nombre || "").toUpperCase();
-  return codigos.some(cod => n.includes(cod));
+  return CODIGOS_PRODUCTOS_PRINCIPALES.findIndex(cod => cod === codigo || n.includes(cod));
 }
 function esProductoPrincipal(nombre) {
-  return tieneAlgunCodigo(nombre, CODIGOS_PRODUCTOS_PRINCIPALES);
+  return lugarDePrincipal(nombre) !== -1;
 }
 
 // ===================================================================
@@ -864,7 +880,7 @@ function disponibleParaVender(p, color) {
 function diapositivasDeVitrina() {
   const salida = [];
   for (const p of catalogoOrdenado()) {
-    if (tieneAlgunCodigo(p.nombre, CODIGOS_FUERA_DE_VITRINA)) continue;
+    if (CODIGOS_FUERA_DE_VITRINA.includes(codigoDeProducto(p.nombre))) continue;
     const principal = esProductoPrincipal(p.nombre);
     const cols = coloresDe(p);
     if (!cols.length) {
@@ -882,8 +898,7 @@ function diapositivasDeVitrina() {
 // principales (los de consignación, en su orden de siempre) y después todos
 // los demás por orden alfabético.
 function ordenPrincipal(nombre) {
-  const n = String(nombre || "").toUpperCase();
-  const i = CODIGOS_PRODUCTOS_PRINCIPALES.findIndex(cod => n.includes(cod));
+  const i = lugarDePrincipal(nombre);
   return i === -1 ? 99 : i;
 }
 function catalogoOrdenado() {
@@ -2637,7 +2652,11 @@ function calcularPaquetes() {
 // "Cargador Carga Lenta 1 Amp GAR063" y "Cargador de Carga Media 2 Amp GAR063"
 // son el mismo GAR063. Pide 2+ letras y 2+ dígitos para no confundirse con
 // textos como "3 M", "20W", "2 Amp" o "10,000 mAh".
+// El cubo robusto (GAR107) se reconoce por la palabra "robusto": si su nombre
+// trae un código, puede ser el del cargador viejo, y no debe confundirse con él
+// ni en la Vitrina ni en la foto, la rotación o los reportes.
 function codigoDeProducto(nombre) {
+  if (/robusto/i.test(String(nombre || ""))) return "CUBO ROBUSTO";
   const encontrados = String(nombre || "").match(/\b[A-Z]{2,}-?\d{2,}\b/g);
   return encontrados ? encontrados[encontrados.length - 1] : null;
 }
