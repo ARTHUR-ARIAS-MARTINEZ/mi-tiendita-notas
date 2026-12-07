@@ -8,7 +8,7 @@
 
 // Versión visible de la app (para confirmar que llegó la última actualización).
 // Súbela cada vez que se despliega un cambio, junto con CACHE en sw.js.
-const APP_VERSION = "v61 · 29 nov 2026 · Cubo Robusto de regreso";
+const APP_VERSION = "v62 · 7 dic 2026 · Fotos del Clip On";
 
 const STORE_KEYS = {
   negocio: "mte_negocio",

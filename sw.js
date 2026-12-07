@@ -11,7 +11,7 @@
 // guardan con addAll (todos o falla la instalación, y se queda la versión
 // anterior funcionando) y solo DESPUÉS se borra la versión vieja.
 const PREFIJO = "mte-notas-";
-const CACHE = PREFIJO + "v61";
+const CACHE = PREFIJO + "v62";
 
 // Sin estos la app no abre: si alguno no se puede guardar (mala señal al
 // instalar), la instalación falla a propósito y NO se rompe la versión previa.
@@ -102,8 +102,8 @@ const EXTRAS = [
   "productos/gtide-azul.webp",
   "productos/gtide-blanco.webp",
   "productos/gtide-morado.webp",
-  "productos/gtide-negro.webp",
-  "productos/gtide-verde.webp",
+  "productos/gtide-negro2.webp",
+  "productos/gtide-verde2.webp",
   "productos/sv01-azul.webp",
   "productos/sv01-blanco.webp",
   "productos/sv01-negro.webp",

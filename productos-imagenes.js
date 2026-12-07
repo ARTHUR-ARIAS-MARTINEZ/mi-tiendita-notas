@@ -128,9 +128,9 @@ const FOTOS_POR_COLOR = {
     "Blanco": "aut205-blanco.webp"
   },
   "gtide": {
-    "Negro": "gtide-negro.webp",
+    "Negro": "gtide-negro2.webp",
     "Blanco": "gtide-blanco.webp",
-    "Verde": "gtide-verde.webp",
+    "Verde": "gtide-verde2.webp",
     "Azul": "gtide-azul.webp",
     "Morado": "gtide-morado.webp"
   },
