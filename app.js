@@ -8,7 +8,7 @@
 
 // Versión visible de la app (para confirmar que llegó la última actualización).
 // Súbela cada vez que se despliega un cambio, junto con CACHE en sw.js.
-const APP_VERSION = "v62 · 7 dic 2026 · Fotos del Clip On";
+const APP_VERSION = "v63 · 8 dic 2026 · Ubicaciones y rutas";
 
 const STORE_KEYS = {
   negocio: "mte_negocio",
@@ -20,6 +20,8 @@ const STORE_KEYS = {
   pinEnabled: "mte_pin_enabled",
   stock: "mte_stock",
   fotos: "mte_fotos",
+  visitas: "mte_visitas", // visitas sin venta (no compró o prospecto)
+  semanas: "mte_semanas", // qué semana de ruta es cada semana del calendario
 };
 
 const DEFAULT_NEGOCIO = {
@@ -64,6 +66,8 @@ const State = {
   stock: loadJSON(STORE_KEYS.stock, {}),
   // Fotos que tú le tomaste o subiste a un producto: { idProducto: dataURL }.
   fotos: loadJSON(STORE_KEYS.fotos, {}),
+  visitas: loadJSON(STORE_KEYS.visitas, []),
+  semanas: loadJSON(STORE_KEYS.semanas, {}),
 };
 
 // ---------- Blindaje de los datos guardados ----------
@@ -924,6 +928,7 @@ function agregarAlCarrito(prodId, color) {
   if (!p) return;
   color = color || "";
   if (disponibleParaVender(p, color) < 1) { avisarSinExistencia(p, color); return; }
+  prepararUbicacion();
   const existing = State.cart.find(x => x.id === prodId && (x.color || "") === color);
   if (existing) existing.cantidad += 1;
   // Se guarda el costo del momento para que el reporte de utilidad sea exacto
@@ -985,6 +990,7 @@ function renderCarrito() {
   const total = fmtMoney(carritoTotal());
   document.querySelectorAll("[data-carrito-total]").forEach(c => c.textContent = total);
   document.querySelectorAll("[data-btn-generar]").forEach(b => b.disabled = State.cart.length === 0);
+  document.querySelectorAll("[data-visita]").forEach(el => el.classList.toggle("hidden", State.cart.length > 0));
 }
 
 function limpiarNota() {
@@ -992,6 +998,9 @@ function limpiarNota() {
   State.cobrado = {};
   State.clienteSeleccionado = null;
   State.clienteNombreLibre = "";
+  soltarUbicacion();
+  notaEsperandoUbicacion = null;
+  pintarUbicacion(null);
   renderVitrina(true); // venta nueva: la Vitrina regresa al primer producto
   document.querySelectorAll("[data-print-status]").forEach(el => el.textContent = "");
   document.querySelectorAll("[data-post-print]").forEach(el => el.classList.add("hidden"));
@@ -1018,6 +1027,7 @@ async function generarEImprimir() {
     cliente: clienteNombre,
     items: State.cart.map(it => ({ nombre: it.nombre, precio: it.precio, costo: normalizarCosto(it.costo), cantidad: it.cantidad })),
     total: carritoTotal(),
+    ubicacion: null, // se llena sola cuando el GPS conteste
   };
 
   State.tickets.unshift(ticket);
@@ -1025,6 +1035,8 @@ async function generarEImprimir() {
   // Recién aquí se descuentan las existencias: si el cliente se arrepiente de
   // algo, lo quitas de la lista ANTES de imprimir y no se te descuenta.
   conciliarStockDeLaVenta();
+  ubicarNota(ticket);
+  preguntarSemanaSiFalta(ticket.fecha);
 
   document.querySelectorAll("[data-post-print]").forEach(el => el.classList.add("hidden"));
   window.__ultimoTicket = ticket;
@@ -1291,6 +1303,7 @@ function actualizarBarraVitrina() {
   const slides = Array.from(c.children);
   const i = Math.max(0, Math.min(indiceVitrina(), slides.length - 1));
   const actual = slides[i];
+  if (actual && actual.id === "vitrina-cierre") prepararUbicacion();
   const totalProductos = c.querySelectorAll("[data-slide-prod]").length;
   adelantarFotosVecinas(i);
 
@@ -1366,8 +1379,10 @@ function renderClientes() {
           ${c.telefono ? `<div class="cliente-card-sub">📱 ${escapeHtml(c.telefono)}</div>` : ""}
           ${c.direccion ? `<div class="cliente-card-sub">📍 ${escapeHtml(c.direccion)}</div>` : ""}
           <div class="cliente-card-sub">${ventas.length} nota(s) · ${fmtMoney(totalVendido)} vendido</div>
+          ${c.ubicacion ? `<div class="cliente-card-sub">🗺️ Ubicación guardada</div>` : ""}
         </div>
         <div class="cliente-card-actions">
+          <button class="btn btn-secondary btn-sm" onclick="abrirUbicacion('cliente','${c.id}')" title="Su ubicación">📍</button>
           <button class="btn btn-secondary btn-sm" onclick="editarCliente('${c.id}')">✏️</button>
           <button class="btn btn-danger btn-sm" onclick="borrarCliente('${c.id}')">🗑️</button>
         </div>
@@ -1468,23 +1483,27 @@ function toggleDiaHistorial(dayKey) {
 }
 
 function renderHistorial() {
+  renderRutas();
   const cont = document.getElementById("historial-list");
   const f = (document.getElementById("historial-buscar")?.value || "").trim();
   // Se busca por cliente y por folio; el orden final lo da la fecha, no la relevancia.
   const list = State.tickets.filter(t => coincideBusqueda(`${t.cliente || ""} ${t.folio}`, f));
-  if (list.length === 0) {
+  const visitas = State.visitas.filter(v => coincideBusqueda(`${v.cliente || ""} ${NOMBRE_VISITA[v.tipo]}`, f));
+  if (list.length === 0 && visitas.length === 0) {
     cont.innerHTML = `<div class="empty-hint">Todavía no hay notas generadas.</div>`;
     return;
   }
 
-  // Agrupar ventas por día.
-  const porDia = new Map(); // dayKey -> { fecha: Date, tickets: [] }
-  for (const t of list) {
-    const d = new Date(t.fecha);
+  // Agrupar ventas y visitas por día.
+  const porDia = new Map(); // dayKey -> { fecha: Date, tickets: [], visitas: [] }
+  const diaDe = (fecha) => {
+    const d = new Date(fecha);
     const key = dayKeyFromDate(d);
-    if (!porDia.has(key)) porDia.set(key, { fecha: d, tickets: [] });
-    porDia.get(key).tickets.push(t);
-  }
+    if (!porDia.has(key)) porDia.set(key, { fecha: d, tickets: [], visitas: [] });
+    return porDia.get(key);
+  };
+  for (const t of list) diaDe(t.fecha).tickets.push(t);
+  for (const v of visitas) diaDe(v.fecha).visitas.push(v);
 
   // Agrupar los días por semana (lunes a domingo).
   const porSemana = new Map(); // weekKey -> { lunes: Date, dias: [] }
@@ -1492,7 +1511,7 @@ function renderHistorial() {
     const lunes = lunesDeSemana(grupo.fecha);
     const weekKey = dayKeyFromDate(lunes);
     if (!porSemana.has(weekKey)) porSemana.set(weekKey, { lunes, dias: [] });
-    porSemana.get(weekKey).dias.push({ key: dayKey, fecha: grupo.fecha, tickets: grupo.tickets });
+    porSemana.get(weekKey).dias.push({ key: dayKey, ...grupo });
   }
 
   const semanas = [...porSemana.values()].sort((a, b) => b.lunes - a.lunes);
@@ -1503,7 +1522,7 @@ function renderHistorial() {
     return `
       <div class="semana-grupo">
         <div class="semana-header">
-          <span>${formatSemanaLabel(sem.lunes)}</span>
+          <span>${formatSemanaLabel(sem.lunes)}${etiquetaDeSemana(dayKeyFromDate(sem.lunes))}</span>
           <span class="semana-total">${fmtMoney(totalSemana)}</span>
         </div>
         ${dias.map(dia => renderDiaGrupoHistorial(dia)).join("")}
@@ -1512,15 +1531,49 @@ function renderHistorial() {
   }).join("");
 }
 
+// El número de ruta de esa semana; tocarlo permite corregirlo.
+function etiquetaDeSemana(clave) {
+  const s = State.semanas[clave];
+  if (!s) return "";
+  return ` <button class="semana-chip" onclick="preguntarSemana('${clave}')">${s === "x" ? "Extra" : "Semana " + s}</button>`;
+}
+
+function filaNotaHistorial(t) {
+  return `
+    <div class="card historial-row" onclick="verTicket('${t.id}')">
+      <div>
+        <div class="historial-row-top">#${t.folio} · ${escapeHtml(t.cliente || "Público en general")}</div>
+        <div class="historial-row-sub">${new Date(t.fecha).toLocaleString("es-MX")} · ${t.items.length} producto(s)${t.ubicacion === null ? " · ⚠️ sin ubicación" : ""}</div>
+      </div>
+      <div class="historial-row-total">${fmtMoney(t.total)}</div>
+    </div>`;
+}
+
+function filaVisitaHistorial(v) {
+  return `
+    <div class="card historial-row">
+      <div>
+        <div class="historial-row-top">${v.tipo === "prospecto" ? "🌱" : "🚪"} ${NOMBRE_VISITA[v.tipo]}${v.cliente ? " · " + escapeHtml(v.cliente) : ""}</div>
+        <div class="historial-row-sub">${new Date(v.fecha).toLocaleString("es-MX")}${v.ubicacion === null ? " · ⚠️ sin ubicación" : v.ubicacion ? "" : " · sin ubicación"}</div>
+      </div>
+      <div class="visita-acciones">
+        <button class="btn btn-secondary btn-sm" onclick="abrirUbicacion('visita','${v.id}')">📍</button>
+        <button class="btn btn-ghost btn-sm" onclick="borrarVisita('${v.id}')">✕</button>
+      </div>
+    </div>`;
+}
+
 function renderDiaGrupoHistorial(dia) {
   const totalDia = dia.tickets.reduce((a, t) => a + t.total, 0);
   const abierto = historialExpandido.has(dia.key);
+  const todo = [...dia.tickets, ...dia.visitas].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  const sinUbicacion = todo.filter(x => x.ubicacion === null).length;
   return `
     <div class="card dia-grupo">
       <button type="button" class="dia-grupo-btn" onclick="toggleDiaHistorial('${dia.key}')">
         <div>
           <div class="dia-grupo-fecha">${formatDiaLabel(dia.fecha)}</div>
-          <div class="dia-grupo-sub">${dia.tickets.length} venta(s)</div>
+          <div class="dia-grupo-sub">${dia.tickets.length} venta(s)${dia.visitas.length ? ` · ${dia.visitas.length} visita(s)` : ""}${sinUbicacion ? ` · ${sinUbicacion} sin ubicación` : ""}</div>
         </div>
         <div class="dia-grupo-right">
           <span class="dia-grupo-total">${fmtMoney(totalDia)}</span>
@@ -1530,15 +1583,7 @@ function renderDiaGrupoHistorial(dia) {
       ${abierto ? `
         <div class="dia-grupo-detalle">
           <div class="total-line"><span>Total del día</span><span>${fmtMoney(totalDia)}</span></div>
-          ${dia.tickets.map(t => `
-            <div class="card historial-row" onclick="verTicket('${t.id}')">
-              <div>
-                <div class="historial-row-top">#${t.folio} · ${escapeHtml(t.cliente || "Público en general")}</div>
-                <div class="historial-row-sub">${new Date(t.fecha).toLocaleString("es-MX")} · ${t.items.length} producto(s)</div>
-              </div>
-              <div class="historial-row-total">${fmtMoney(t.total)}</div>
-            </div>
-          `).join("")}
+          ${todo.map(x => x.items ? filaNotaHistorial(x) : filaVisitaHistorial(x)).join("")}
         </div>
       ` : ""}
     </div>
@@ -1554,6 +1599,7 @@ function verTicket(id) {
     <h3>Nota #${t.folio}</h3>
     <div class="form-hint">${new Date(t.fecha).toLocaleString("es-MX")}</div>
     <div class="form-hint">Cliente: ${escapeHtml(t.cliente || "Público en general")}</div>
+    ${lineaUbicacion("nota", t)}
     <div class="table-wrap" style="margin-top:10px">
       <table>
         <thead><tr><th>Cant</th><th>Producto</th><th>Precio</th><th>Importe</th></tr></thead>
@@ -1926,6 +1972,8 @@ function exportarDatos() {
     tickets: State.tickets,
     stock: State.stock,   // existencias que llevas en la ruta (Vitrina)
     fotos: State.fotos,   // fotos que tú le tomaste a los productos
+    visitas: State.visitas, // visitas sin venta, con su ubicación
+    semanas: State.semanas, // semana de ruta de cada semana
     exportado: new Date().toISOString(),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -2138,7 +2186,7 @@ function importarDatos(ev) {
       }
       // Revisar la forma de los datos ANTES de guardar nada: un respaldo
       // malformado dejaba la app sin productos y sin manera de arreglarla.
-      const listasMal = ["catalogo", "clientes", "tickets"]
+      const listasMal = ["catalogo", "clientes", "tickets", "visitas"]
         .filter(k => data[k] !== undefined && !Array.isArray(data[k]));
       if (listasMal.length) {
         alert("El respaldo está dañado (" + listasMal.join(", ") + "). No se importó nada.");
@@ -2155,6 +2203,11 @@ function importarDatos(ev) {
       if (data.catalogo !== undefined) { State.catalogo = sanearCatalogo(data.catalogo).lista; persistCatalogo(); }
       if (data.clientes !== undefined) { State.clientes = data.clientes; persistClientes(); }
       if (data.tickets !== undefined) { State.tickets = data.tickets; persistTickets(); }
+      if (data.visitas !== undefined) { State.visitas = data.visitas; persistVisitas(); }
+      if (data.semanas !== undefined) {
+        State.semanas = sanearMapa(data.semanas, v => ["1", "2", "x"].includes(v) ? v : null);
+        guardarSeguro(STORE_KEYS.semanas, State.semanas);
+      }
       // Respaldos hechos antes de la Vitrina no traen estas dos llaves: en ese
       // caso se dejan como están en el celular, no se borran.
       if (data.stock !== undefined) { State.stock = sanearMapa(data.stock, piezasValidas); persistStock(); }

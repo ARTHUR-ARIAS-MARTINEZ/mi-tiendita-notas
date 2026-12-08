@@ -43,10 +43,20 @@
         <div class="total-line"><span>TOTAL</span><span data-carrito-total>$0.00</span></div>
         <button class="btn btn-primary" data-btn-generar style="margin-top:12px" disabled>🖨️ Generar e Imprimir</button>
         <div class="print-status" data-print-status></div>
+        <div class="ubic-estado" data-ubic></div>
         <div class="post-print-actions hidden" data-post-print>
           <button class="btn btn-secondary btn-sm" data-btn-reimprimir>🔁 Reimprimir</button>
           <button class="btn btn-secondary btn-sm" data-btn-compartir>📤 Compartir texto</button>
           <button class="btn btn-accent btn-sm" data-btn-nueva-nota>✅ Nueva venta</button>
+        </div>
+      </div>
+
+      <div class="card" data-visita>
+        <h3>¿No hubo venta?</h3>
+        <div class="form-hint">Guarda la visita con tu ubicación.</div>
+        <div class="visita-botones">
+          <button class="btn btn-secondary" onclick="marcarVisita('nocompro')">🚪 No compró</button>
+          <button class="btn btn-secondary" onclick="marcarVisita('prospecto')">🌱 Prospecto</button>
         </div>
       </div>
     </article>
@@ -77,6 +87,7 @@
 <!-- ============ PANTALLA: HISTORIAL ============ -->
 <section class="screen" id="screen-historial">
   <h2>Historial de notas</h2>
+  <div class="card" id="rutas-card"></div>
   <input type="text" id="historial-buscar" placeholder="🔍 Buscar por cliente o folio…" class="search-row">
   <div id="historial-list"></div>
 </section>
@@ -421,6 +432,21 @@
 </div>
 
 <!-- ============ MODAL: DETALLE DE TICKET ============ -->
+<div class="modal-overlay hidden" id="modal-semana">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>¿Qué semana de ruta es?</h3>
+      <button class="modal-close" onclick="cerrarModalSemana()">✕</button>
+    </div>
+    <div class="form-hint" id="ms-texto"></div>
+    <div class="semana-botones">
+      <button class="btn btn-secondary" data-semana="1">Semana 1</button>
+      <button class="btn btn-secondary" data-semana="2">Semana 2</button>
+      <button class="btn btn-secondary" data-semana="x">Otra</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay hidden" id="modal-ticket">
   <div class="modal-box">
     <div class="modal-header">
@@ -444,11 +470,22 @@
 
 <div id="toast"></div>
 
+<div class="modal-overlay hidden" id="modal-ubicacion">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📍 Ubicación</h3>
+      <button class="modal-close" onclick="cerrarModalUbicacion()">✕</button>
+    </div>
+    <div id="mu-cuerpo"></div>
+  </div>
+</div>
+
 <script src="catalogo-default.js"></script>
 <script src="productos-imagenes.js"></script>
 <script src="nube.js"></script>
 <script src="printer.js"></script>
 <script src="pdf.js"></script>
+<script src="rutas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

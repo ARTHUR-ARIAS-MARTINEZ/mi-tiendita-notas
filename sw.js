@@ -11,7 +11,7 @@
 // guardan con addAll (todos o falla la instalación, y se queda la versión
 // anterior funcionando) y solo DESPUÉS se borra la versión vieja.
 const PREFIJO = "mte-notas-";
-const CACHE = PREFIJO + "v62";
+const CACHE = PREFIJO + "v63";
 
 // Sin estos la app no abre: si alguno no se puede guardar (mala señal al
 // instalar), la instalación falla a propósito y NO se rompe la versión previa.
@@ -21,6 +21,7 @@ const CORE = [
   "style.css",
   "fonts.css",
   "app.js",
+  "rutas.js",
   "printer.js",
   "pdf.js",
   "catalogo-default.js",

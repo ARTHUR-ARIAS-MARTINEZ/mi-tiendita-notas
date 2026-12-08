@@ -81,6 +81,17 @@ input:focus,textarea:focus{border-color:var(--border-accent)}
 .post-print-actions .btn{flex:1 1 30%;min-width:96px}
 .hidden{display:none !important}
 
+/* Ubicaciones y rutas */
+.ubic-estado{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.78rem;color:var(--muted)}
+.visita-botones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.visita-acciones{display:flex;gap:6px}
+.semana-botones{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.semana-chip{margin-left:6px;background:rgba(43,255,15,.1);border:1px solid var(--border-accent);border-radius:999px;color:var(--green);font:inherit;font-size:.68rem;padding:2px 8px;cursor:pointer}
+.ruta-fila{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.ruta-nombre{font-weight:700;font-size:.9rem}
+.ruta-sub{font-size:.72rem;color:var(--muted)}
+#rutas-card .btn-block{margin-top:8px}
+
 /* Clientes */
 .cliente-card-top{display:flex;justify-content:space-between;gap:10px}
 .cliente-card-nombre{font-weight:700}
